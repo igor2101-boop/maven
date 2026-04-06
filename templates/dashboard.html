@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAVEN — Tech Dashboard</title>
+    <link rel="stylesheet" href="/static/css/style.css?v=2">
+</head>
+<body>
+    <nav class="topbar">
+        <div class="topbar-left">
+            <h1 class="topbar-logo">MAVEN</h1>
+            {% if shadow_mode %}
+            <span class="badge badge-warning">SHADOW MODE</span>
+            {% endif %}
+            {% if dry_run %}
+            <span class="badge badge-info">DRY RUN</span>
+            {% endif %}
+        </div>
+        <div class="topbar-right">
+            <span id="userName" class="topbar-user"></span>
+            <button id="logoutBtn" class="btn btn-sm">Logout</button>
+        </div>
+    </nav>
+
+    <div class="layout">
+        <aside class="sidebar">
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-view="queue">
+                    <span class="nav-icon">&#9776;</span> Ticket Queue
+                    <span id="queueCount" class="nav-badge">0</span>
+                </a>
+                <a href="#" class="nav-item" data-view="approvals">
+                    <span class="nav-icon">&#10004;</span> Approvals
+                    <span id="approvalCount" class="nav-badge">0</span>
+                </a>
+                <a href="#" class="nav-item" data-view="stats">
+                    <span class="nav-icon">&#9733;</span> Statistics
+                </a>
+                <a href="#" class="nav-item" data-view="kb">
+                    <span class="nav-icon">&#128214;</span> Knowledge Base
+                </a>
+                <a href="#" class="nav-item" data-view="rules">
+                    <span class="nav-icon">&#9881;</span> System Rules
+                </a>
+                <a href="#" class="nav-item" data-view="newticket">
+                    <span class="nav-icon">&#43;</span> New Ticket
+                </a>
+                <a href="#" class="nav-item" data-view="hrportal">
+                    <span class="nav-icon">&#128101;</span> HR Portal
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <span class="version">v{{ version }}</span>
+            </div>
+        </aside>
+
+        <main class="content">
+            <!-- Ticket Queue View -->
+            <div id="view-queue" class="view active">
+                <div class="view-header">
+                    <h2>Ticket Queue</h2>
+                    <div class="view-actions">
+                        <select id="filterStatus" class="input-sm">
+                            <option value="">All Statuses</option>
+                            <option value="new">New</option>
+                            <option value="classified">Classified</option>
+                            <option value="planned">Planned</option>
+                            <option value="pending_approval">Pending Approval</option>
+                            <option value="executing">Executing</option>
+                            <option value="paused">Paused</option>
+                            <option value="resolved">Resolved</option>
+                            <option value="closed">Closed</option>
+                        </select>
+                        <button id="refreshBtn" class="btn btn-sm">Refresh</button>
+                    </div>
+                </div>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Risk</th>
+                            <th>Source</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ticketList"></tbody>
+                </table>
+            </div>
+
+            <!-- Approvals View -->
+            <div id="view-approvals" class="view">
+                <div class="view-header"><h2>Pending Approvals</h2></div>
+                <div id="approvalList" class="card-list"></div>
+            </div>
+
+            <!-- Statistics View -->
+            <div id="view-stats" class="view">
+                <div class="view-header"><h2>Statistics</h2></div>
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-value" id="statTotal">0</div><div class="stat-label">Total Tickets</div></div>
+                    <div class="stat-card"><div class="stat-value" id="statResolved">0</div><div class="stat-label">Resolved</div></div>
+                    <div class="stat-card"><div class="stat-value" id="statPending">0</div><div class="stat-label">Pending</div></div>
+                    <div class="stat-card"><div class="stat-value" id="statApprovals">0</div><div class="stat-label">Awaiting Approval</div></div>
+                </div>
+                <div id="categoryBreakdown" class="chart-container"></div>
+            </div>
+
+            <!-- Knowledge Base View -->
+            <div id="view-kb" class="view">
+                <div class="view-header">
+                    <h2>Knowledge Base</h2>
+                    <div class="view-actions"><input type="text" id="kbSearch" class="input-sm" placeholder="Search KB..."></div>
+                </div>
+                <div id="kbList" class="card-list"></div>
+            </div>
+
+            <!-- System Rules View -->
+            <div id="view-rules" class="view">
+                <div class="view-header"><h2>System Rules (Tribal Knowledge)</h2></div>
+                <div id="rulesList" class="card-list"></div>
+            </div>
+
+            <!-- New Ticket View -->
+            <div id="view-newticket" class="view">
+                <div class="view-header"><h2>Create New Ticket</h2></div>
+                <form id="newTicketForm" class="form-card">
+                    <div class="form-group">
+                        <label for="ticketTitle">Title</label>
+                        <input type="text" id="ticketTitle" required placeholder="Brief description of the issue">
+                    </div>
+                    <div class="form-group">
+                        <label for="ticketDesc">Description</label>
+                        <textarea id="ticketDesc" rows="5" placeholder="Detailed description..."></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ticketUser">Requesting User</label>
+                            <input type="text" id="ticketUser" placeholder="User's name">
+                        </div>
+                        <div class="form-group">
+                            <label for="ticketEmail">User Email</label>
+                            <input type="email" id="ticketEmail" placeholder="user@mdlab.com">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ticketDept">Department</label>
+                            <input type="text" id="ticketDept" placeholder="Department">
+                        </div>
+                        <div class="form-group">
+                            <label for="ticketDomain">Domain</label>
+                            <select id="ticketDomain">
+                                <option value="MDLAB">MDLAB</option>
+                                <option value="CBI">CBI (Montclair Breast Center)</option>
+                                <option value="HOSPITALITY">Hospitality</option>
+                                <option value="OFFSHORE">Offshore</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Create Ticket</button>
+                </form>
+            </div>
+
+            <!-- HR Portal View -->
+            <div id="view-hrportal" class="view">
+                <div class="view-header"><h2>HR Portal</h2></div>
+                <div class="form-tabs">
+                    <button class="btn btn-sm form-tab active" data-form="newhire">New Hire</button>
+                    <button class="btn btn-sm form-tab" data-form="termination">Termination</button>
+                </div>
+
+                <!-- New Hire Form -->
+                <form id="newHireForm" class="form-card hr-form active" style="margin-top:16px">
+                    <h3>New Hire Request</h3>
+                    <div class="form-row">
+                        <div class="form-group"><label>First Name</label><input type="text" id="nhFirst" required></div>
+                        <div class="form-group"><label>Last Name</label><input type="text" id="nhLast" required></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Start Date</label><input type="date" id="nhDate" required></div>
+                        <div class="form-group"><label>Department</label><input type="text" id="nhDept" required></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Job Title</label><input type="text" id="nhTitle" required></div>
+                        <div class="form-group"><label>Manager</label><input type="text" id="nhManager" required></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Required Applications</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" value="dMDL" checked> dMDL</label>
+                            <label><input type="checkbox" value="rMDL" checked> rMDL</label>
+                            <label><input type="checkbox" value="SLAR"> SLAR</label>
+                            <label><input type="checkbox" value="CATS"> CATS</label>
+                            <label><input type="checkbox" value="GoTo"> GoTo Phone</label>
+                            <label><input type="checkbox" value="VPN"> VPN Access</label>
+                        </div>
+                    </div>
+                    <div class="form-group"><label>Notes</label><textarea id="nhNotes" rows="3" placeholder="Additional details..."></textarea></div>
+                    <button type="submit" class="btn btn-primary">Submit New Hire Request</button>
+                </form>
+
+                <!-- Termination Form -->
+                <form id="termForm" class="form-card hr-form" style="margin-top:16px;display:none">
+                    <h3>Termination Request</h3>
+                    <div class="form-row">
+                        <div class="form-group"><label>Employee Name</label><input type="text" id="termName" required></div>
+                        <div class="form-group"><label>Last Day</label><input type="date" id="termDate" required></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Department</label><input type="text" id="termDept" required></div>
+                        <div class="form-group"><label>Manager</label><input type="text" id="termManager" required></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Forward Email To</label>
+                        <input type="email" id="termForward" placeholder="manager@mdlab.com">
+                    </div>
+                    <div class="form-group"><label>Notes</label><textarea id="termNotes" rows="3" placeholder="Special instructions..."></textarea></div>
+                    <button type="submit" class="btn btn-primary">Submit Termination Request</button>
+                </form>
+            </div>
+
+            <!-- Ticket Detail Modal -->
+            <div id="ticketModal" class="modal" style="display:none">
+                <div class="modal-content modal-wide">
+                    <div class="modal-header">
+                        <h3 id="modalTitle"></h3>
+                        <button class="modal-close" onclick="closeModal()">&times;</button>
+                    </div>
+                    <div id="modalBody" class="modal-body"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="/static/js/app.js?v=2"></script>
+</body>
+</html>
